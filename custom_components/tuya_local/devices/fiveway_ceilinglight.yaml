@@ -1,0 +1,327 @@
+name: Ceiling light
+products:
+  - id: shx9mmadyyeaq88t
+    model: Five way ceiling lamp
+entities:
+  - entity: switch
+    name: Power
+    category: config
+    icon: "mdi:power"
+    dps:
+      - id: 20
+        type: boolean
+        name: switch
+  - entity: light
+    dps:
+      # dp 51 (mix_rgbcw) carries both lights: a 2 byte flag word (bit 0
+      # white, bit 1 colour, bit 2 mixed mode), then h, s, v for the colour
+      # ring and brightness, colour temp for the white light.  Setting the
+      # bits alone does not power the light on, so each light is only on
+      # while dp 20 is also on, and turning one on sets dp 20 as well.
+      # Off clears the bit only, so the other light stays as it was.
+      # The light does not include dp 51 (nor 33, 35, 36) in its status
+      # replies, only when they change or are asked for, hence force.
+      - id: 51
+        type: base64
+        mask: "000100000000000000000000"
+        name: switch
+        force: true
+        mapping:
+          - dps_val: 0
+            value: false
+          - dps_val: 1
+            constraint: power
+            conditions:
+              - dps_val: true
+                value: true
+              - dps_val: false
+                value: false
+      - id: 20
+        type: boolean
+        name: power
+        hidden: true
+      - id: 51
+        type: base64
+        mask: "0000000000000000FFFF0000"
+        name: brightness
+        range:
+          min: 10
+          max: 1000
+      - id: 51
+        type: base64
+        mask: "00000000000000000000FFFF"
+        name: color_temp
+        range:
+          min: 0
+          max: 1000
+        mapping:
+          - target_range:
+              min: 3000
+              max: 6500
+  - entity: light
+    translation_key: color_light
+    dps:
+      - id: 51
+        type: base64
+        mask: "000200000000000000000000"
+        name: switch
+        force: true
+        mapping:
+          - dps_val: 0
+            value: false
+          - dps_val: 1
+            constraint: power
+            conditions:
+              - dps_val: true
+                value: true
+              - dps_val: false
+                value: false
+      - id: 20
+        type: boolean
+        name: power
+        hidden: true
+      - id: 51
+        type: base64
+        name: rgbhsv
+        format:
+          - name: flags
+            bytes: 2
+          - name: h
+            bytes: 2
+            range:
+              min: 0
+              max: 360
+          - name: s
+            bytes: 2
+            range:
+              min: 0
+              max: 1000
+          - name: v
+            bytes: 2
+            range:
+              min: 10
+              max: 1000
+          - name: white_brightness
+            bytes: 2
+          - name: white_temp
+            bytes: 2
+  - entity: select
+    name: Scene
+    icon: "mdi:palette"
+    dps:
+      # dp 36 (mix_light_scene): the app's built in scenes, as it sends them.
+      - id: 36
+        type: base64
+        name: option
+        optional: true
+        mapping:
+          - dps_val: AAABAQIODQAAyAAAAAA=
+            value: Night
+          - dps_val: AAEBAQIODQAD6AH0AAA=
+            value: Reading
+          - dps_val: AAIBAQIODQAD6APoAAA=
+            value: Work
+          - dps_val: AAMBAQIODQAB9AH0AAA=
+            value: Casual
+          - dps_val: AAQAAAECA0ZGAgB4A+gD6EZGAgB4A+gACg==
+            value: Prairie
+          - dps_val: "AAUAAAEGA0ZGAQAAA+gD6EZGAQB4A+gD6EZGAQDwA+gD6EZGAQA9A+gD\
+              6EZGAQCuA+gD6EZGAQETA+gD6A=="
+            value: Fun
+          - dps_val: AAYAAAEDA0ZGAQAAA+gD6EZGAQB4A+gD6EZGAQDwA+gD6A==
+            value: Dazzle
+          - dps_val: "AAcAAAEGA0ZGAgAAA+gD6EZGAgB4A+gD6EZGAgDwA+gD6EZGAgA9A+gD\
+              6EZGAgCuA+gD6EZGAgETA+gD6A=="
+            value: Colorful
+          - dps_val: ABQAAAEDA0ZGAgCuA+gD6EZGAgC0ASwD6EZGAgC0ADID6A==
+            value: Blue sky
+          - dps_val: "AB0AAAEEA2RkAQAAA+gD6GRkAQDwA+gD6GRkAgB4A+gD6GRkAgA9A+gD\
+              6A=="
+            value: Mediterranean
+          - dps_val: "ACAAAAEGA2RkAQA9A+gD6GRkAQB4A+gD6FpaAQETA+gD6FpaAQCuA+gD\
+              6GRkAQAyAfQD6GRkAQAAA+gD6A=="
+            value: Birthday
+          - dps_val: "ACIAAAEGA1paAQDwA+gD6FpaAQA9A+gD6EZGAQAAA+gD6FpaAQCuA+gD\
+              6FpaAQETA+gD6EZGAQB4A+gD6A=="
+            value: Christmas
+          - dps_val: "ADIBAQIODQAAyAAAAQYDRkYCAAAD6APoRkYCAHgD6APoRkYCAPAD6APo\
+              RkYCAD0D6APoRkYCAK4D6APoRkYCARMD6APo"
+            value: Streamer
+          - dps_val: "ADMBAQIODQAB9AH0AQYDRkYBAAAD6APoRkYBAHgD6APoRkYBAPAD6APo\
+              RkYBAD0D6APoRkYBAK4D6APoRkYBARMD6APo"
+            value: Entertainment
+  - entity: select
+    name: Mode
+    category: config
+    icon: "mdi:lightbulb-auto"
+    dps:
+      - id: 21
+        type: string
+        name: option
+        mapping:
+          - dps_val: white
+            value: White
+          - dps_val: colour
+            value: Colour
+          - dps_val: scene
+            value: Scene
+          - dps_val: music
+            value: Music
+  - entity: text
+    name: Music data
+    category: config
+    icon: "mdi:music"
+    dps:
+      # Write only: one beat for music mode, 21 hex digits: transition (0
+      # jump, 1 fade), then h, s, v, white brightness, colour temp, 4 each.
+      - id: 27
+        type: string
+        optional: true
+        name: value
+        range:
+          min: 21
+          max: 21
+  - entity: time
+    translation_key: timer
+    category: config
+    dps:
+      - id: 26
+        type: integer
+        name: second
+        range:
+          min: 0
+          max: 86400
+  - entity: switch
+    translation_key: do_not_disturb
+    category: config
+    dps:
+      - id: 34
+        type: boolean
+        name: switch
+  - entity: select
+    name: Power on behavior
+    category: config
+    icon: "mdi:power-settings"
+    dps:
+      # dp 33 (power_memory): first word is the mode, then the colour used
+      # by the custom mode.
+      - id: 33
+        type: base64
+        optional: true
+        force: true
+        mask: "FFFF00000000000000000000"
+        name: option
+        mapping:
+          - dps_val: 0
+            value: default
+          - dps_val: 1
+            value: memory
+          - dps_val: 2
+            value: custom
+  - entity: number
+    name: Fade on
+    category: config
+    icon: "mdi:weather-sunset-up"
+    class: duration
+    dps:
+      # dp 35 (switch_gradient): version byte, then fade on and fade off
+      # times in ms, 3 bytes each.
+      - id: 35
+        type: base64
+        optional: true
+        force: true
+        mask: "00FFFFFF000000"
+        name: value
+        unit: s
+        range:
+          min: 0
+          max: 10000
+        mapping:
+          - scale: 1000
+            step: 100
+  - entity: number
+    name: Fade off
+    category: config
+    icon: "mdi:weather-sunset-down"
+    class: duration
+    dps:
+      - id: 35
+        type: base64
+        optional: true
+        force: true
+        mask: "00000000FFFFFF"
+        name: value
+        unit: s
+        range:
+          min: 0
+          max: 10000
+        mapping:
+          - scale: 1000
+            step: 100
+  - entity: switch
+    name: Remote control
+    category: config
+    icon: "mdi:remote"
+    dps:
+      - id: 41
+        type: boolean
+        optional: true
+        name: switch
+  - entity: text
+    name: Circadian lighting
+    category: config
+    icon: "mdi:theme-light-dark"
+    hidden: true
+    dps:
+      - id: 30
+        type: base64
+        optional: true
+        name: value
+  - entity: text
+    translation_key: sleep_settings
+    category: config
+    hidden: true
+    dps:
+      - id: 31
+        type: base64
+        optional: true
+        name: value
+  - entity: text
+    name: Wake settings
+    category: config
+    icon: "mdi:weather-sunset-up"
+    hidden: true
+    dps:
+      - id: 32
+        type: base64
+        optional: true
+        name: value
+  - entity: text
+    name: Segment dimming
+    category: config
+    icon: "mdi:led-strip"
+    hidden: true
+    dps:
+      - id: 52
+        type: base64
+        optional: true
+        name: value
+  - entity: text
+    translation_key: schedule
+    category: config
+    hidden: true
+    dps:
+      - id: 209
+        type: base64
+        optional: true
+        name: value
+  - entity: text
+    name: Randomized schedule
+    category: config
+    icon: "mdi:island"
+    hidden: true
+    dps:
+      - id: 210
+        type: base64
+        optional: true
+        name: value
